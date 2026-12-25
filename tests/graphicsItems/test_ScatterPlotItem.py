@@ -115,3 +115,20 @@ def test_init_spots():
     assert spots[1].brush() == pg.mkBrush(None)
     assert spots[1].data() == 'zzz'
     plot.close()
+
+
+def test_scatter_bounds_with_infinite_coordinates():
+    pg.mkQApp()
+    scatter = pg.ScatterPlotItem(x=[-3, np.inf, 3], y=[1, -np.inf, 2])
+
+    assert scatter.dataBounds(0) == (-3, 3)
+    assert scatter.dataBounds(1) == (1, 2)
+    assert np.isfinite(scatter.boundingRect().getRect()).all()
+
+
+def test_scatter_bounds_without_finite_coordinates():
+    pg.mkQApp()
+    scatter = pg.ScatterPlotItem(x=[-np.inf, np.inf], y=[1, 2])
+
+    assert scatter.dataBounds(0) == (None, None)
+    assert scatter.dataBounds(0, frac=0.5) == (None, None)

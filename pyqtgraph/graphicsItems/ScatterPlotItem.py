@@ -884,13 +884,23 @@ class ScatterPlotItem(GraphicsObject):
                 return (None, None)
 
         if frac >= 1.0:
-            self.bounds[ax] = (np.nanmin(d) - self._maxSpotWidth*0.7072, np.nanmax(d) + self._maxSpotWidth*0.7072)
+            # Avoid a copy unless an extremum is infinite or all values are NaN.
+            mn = np.nanmin(d, initial=np.inf)
+            mx = np.nanmax(d, initial=-np.inf)
+            if math.isinf(mn) or math.isinf(mx):
+                d = d[np.isfinite(d)]
+                if d.size == 0:
+                    return (None, None)
+                mn, mx = d.min(), d.max()
+            padding = self._maxSpotWidth * 0.7072
+            self.bounds[ax] = (mn - padding, mx + padding)
             return self.bounds[ax]
         elif frac <= 0.0:
             raise Exception("Value for parameter 'frac' must be > 0. (got %s)" % str(frac))
         else:
-            mask = np.isfinite(d)
-            d = d[mask]
+            d = d[np.isfinite(d)]
+            if d.size == 0:
+                return (None, None)
             return np.percentile(d, [50 * (1 - frac), 50 * (1 + frac)])
 
     def pixelPadding(self):
